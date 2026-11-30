@@ -1,6 +1,6 @@
 # Time Crisis 5 - runtime input-mode injector (no file modification).
 #
-# Usage (in the VM; can be started before the game, e.g. from tc5_launcher.bat):
+# Usage (in the VM; can be started before the game, launcher.ps1 does it in absolute mouse mode):
 #   powershell -ExecutionPolicy Bypass -File force_guncon.ps1            # force Guncon3 (5)
 #   powershell -ExecutionPolicy Bypass -File force_guncon.ps1 -ReadOnly  # only report the mode
 #   powershell -ExecutionPolicy Bypass -File force_guncon.ps1 -Mode 0    # force another mode
