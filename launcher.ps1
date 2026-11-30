@@ -509,11 +509,18 @@ $form.AcceptButton = $btLaunch
 # ---------------------------------------------------------------------------------------------
 # banner.png next to this script (Time Crisis 5 grid by Ichiron47,
 # https://www.steamgriddb.com/grid/444277), shown above the settings and scaled to their
-# width. Optional, skipped if missing.
+# width. Only the middle half of its height is shown (the logo is centered), to keep the
+# window compact. Optional, skipped if missing.
 $bannerFile = Join-Path $Root 'banner.png'
 if (Test-Path -LiteralPath $bannerFile -PathType Leaf) {
   try {
-    $img = [System.Drawing.Image]::FromFile($bannerFile)
+    $src = [System.Drawing.Image]::FromFile($bannerFile)
+    $crop = New-Object System.Drawing.Rectangle 0, ([int]($src.Height / 4)), $src.Width, ([int]($src.Height / 2))
+    $img = New-Object System.Drawing.Bitmap $crop.Width, $crop.Height
+    $gr = [System.Drawing.Graphics]::FromImage($img)
+    $gr.DrawImage($src, (New-Object System.Drawing.Rectangle 0, 0, $crop.Width, $crop.Height), $crop,
+      [System.Drawing.GraphicsUnit]::Pixel)
+    $gr.Dispose(); $src.Dispose()
     $w = $table.PreferredSize.Width
     $pb = New-Object System.Windows.Forms.PictureBox
     $pb.Image = $img
