@@ -20,8 +20,12 @@ if (-not ('TC5Launcher.Native' -as [type])) {
 [DllImport("user32.dll")] public static extern bool SetProcessDPIAware();
 [DllImport("kernel32.dll")] public static extern IntPtr GetConsoleWindow();
 [DllImport("user32.dll")] public static extern bool ShowWindow(IntPtr hWnd, int nCmdShow);
+[DllImport("shell32.dll", CharSet = CharSet.Unicode)] public static extern int SetCurrentProcessExplicitAppUserModelID(string appId);
 '@
 }
+# Own taskbar identity, so the taskbar shows the window icon instead of grouping it under
+# powershell.exe with the PowerShell icon. Must be set before any window is shown.
+[void][TC5Launcher.Native]::SetCurrentProcessExplicitAppUserModelID('TC5Launcher.Launcher')
 # Only keep the GUI: hide the console window this script runs in (errors are shown in
 # message boxes).
 $console = [TC5Launcher.Native]::GetConsoleWindow()
