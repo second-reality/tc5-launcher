@@ -64,6 +64,7 @@ foreach ($k in $Resolutions.Keys) {
 $Settings = [ordered]@{
   GamePath   = Join-Path $Root "TC5\Binaries\Win64\$GameExeName"
   Resolution = $DefaultResolution
+  WindowMode = 'Fullscreen'
   Language   = 'INT'
   PlaySide   = 1
   MouseMode  = 'Absolute'
@@ -225,7 +226,7 @@ Add-Row 'Game executable' $tbPath $btBrowse
 })
 
 # ---------------------------------------------------------------------------------------------
-# Resolution
+# Resolution and window mode
 # ---------------------------------------------------------------------------------------------
 Add-Header 'Display'
 $ResolutionKeys = @($Resolutions.Keys)
@@ -233,11 +234,21 @@ $cbRes = New-Combo @($ResolutionKeys | ForEach-Object { '{0}  ({1} x {2})' -f $_
 $i = [Array]::IndexOf($ResolutionKeys, [string]$Settings.Resolution)
 if ($i -lt 0) { $i = [Array]::IndexOf($ResolutionKeys, $DefaultResolution) }
 $cbRes.SelectedIndex = $i
-Add-Row 'Resolution' $cbRes (New-Label "Desktop: $($screen.Width) x $($screen.Height)")
-[void]$Collectors.Add({ $Settings.Resolution = $ResolutionKeys[$cbRes.SelectedIndex] })
+$rgWindow = New-RadioGroup @('Fullscreen', 'Windowed')
+$rgWindow.FlowDirection = 'LeftToRight'
+$rgWindow.Controls[$(if ($Settings.WindowMode -eq 'Windowed') { 1 } else { 0 })].Checked = $true
+Add-Row 'Resolution' $cbRes $rgWindow
+$lbDesktop = New-Label "Desktop: $($screen.Width) x $($screen.Height)"
+$lbDesktop.ForeColor = [System.Drawing.SystemColors]::GrayText
+Add-Row '' $lbDesktop
+[void]$Collectors.Add({
+  $Settings.Resolution = $ResolutionKeys[$cbRes.SelectedIndex]
+  $Settings.WindowMode = $(if ($rgWindow.Controls[1].Checked) { 'Windowed' } else { 'Fullscreen' })
+})
 [void]$ArgBuilders.Add({
   $r = $Resolutions[$Settings.Resolution]
   "-ResX=$($r[0])"; "-ResY=$($r[1])"
+  if ($Settings.WindowMode -eq 'Windowed') { '-windowed' } else { '-fullscreen' }
 })
 
 # ---------------------------------------------------------------------------------------------
