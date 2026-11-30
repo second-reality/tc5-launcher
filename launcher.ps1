@@ -34,8 +34,22 @@ $GameExeName = 'TimeCrisisGame-Win64-Shipping.exe'
 # ---------------------------------------------------------------------------------------------
 # Settings (defaults, overridden by settings.json)
 # ---------------------------------------------------------------------------------------------
+$Resolutions = [ordered]@{
+  '720p'  = 1280, 720
+  '1080p' = 1920, 1080
+  '1440p' = 2560, 1440
+  '4k'    = 3840, 2160
+}
+# Default resolution: the primary screen one if listed (the game should match the desktop).
+$DefaultResolution = '1080p'
+$screen = [System.Windows.Forms.Screen]::PrimaryScreen.Bounds
+foreach ($k in $Resolutions.Keys) {
+  if ($Resolutions[$k][0] -eq $screen.Width -and $Resolutions[$k][1] -eq $screen.Height) { $DefaultResolution = $k }
+}
+
 $Settings = [ordered]@{
-  GamePath = Join-Path $Root "TC5\Binaries\Win64\$GameExeName"
+  GamePath   = Join-Path $Root "TC5\Binaries\Win64\$GameExeName"
+  Resolution = $DefaultResolution
 }
 
 # Copy values from the parsed JSON into $target, keeping defaults for missing entries.
@@ -182,6 +196,22 @@ Add-Row 'Game executable' $tbPath $btBrowse
   if (-not $Settings.GamePath -or -not (Test-Path -LiteralPath $Settings.GamePath -PathType Leaf)) {
     "Game executable not found:`n$($Settings.GamePath)`n`nSelect $GameExeName (in TC5\Binaries\Win64)."
   }
+})
+
+# ---------------------------------------------------------------------------------------------
+# Resolution
+# ---------------------------------------------------------------------------------------------
+Add-Header 'Display'
+$ResolutionKeys = @($Resolutions.Keys)
+$cbRes = New-Combo @($ResolutionKeys | ForEach-Object { '{0}  ({1} x {2})' -f $_, $Resolutions[$_][0], $Resolutions[$_][1] })
+$i = [Array]::IndexOf($ResolutionKeys, [string]$Settings.Resolution)
+if ($i -lt 0) { $i = [Array]::IndexOf($ResolutionKeys, $DefaultResolution) }
+$cbRes.SelectedIndex = $i
+Add-Row 'Resolution' $cbRes (New-Label "Desktop: $($screen.Width) x $($screen.Height)")
+[void]$Collectors.Add({ $Settings.Resolution = $ResolutionKeys[$cbRes.SelectedIndex] })
+[void]$ArgBuilders.Add({
+  $r = $Resolutions[$Settings.Resolution]
+  "-ResX=$($r[0])"; "-ResY=$($r[1])"
 })
 
 # ---------------------------------------------------------------------------------------------
