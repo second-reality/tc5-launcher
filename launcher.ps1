@@ -65,6 +65,7 @@ $Settings = [ordered]@{
   GamePath   = Join-Path $Root "TC5\Binaries\Win64\$GameExeName"
   Resolution = $DefaultResolution
   Language   = 'INT'
+  PlaySide   = 1
 }
 
 # Copy values from the parsed JSON into $target, keeping defaults for missing entries.
@@ -239,6 +240,19 @@ $cbLang.SelectedIndex = [Math]::Max(0, $i)
 Add-Row 'Language' $cbLang
 [void]$Collectors.Add({ $Settings.Language = $LanguageKeys[$cbLang.SelectedIndex] })
 [void]$ArgBuilders.Add({ "-Language=$($Settings.Language)" })
+
+# ---------------------------------------------------------------------------------------------
+# Player view
+# ---------------------------------------------------------------------------------------------
+$rgSide = New-RadioGroup @('Player 1', 'Player 2')
+$rgSide.FlowDirection = 'LeftToRight'
+$side = 1
+try { $side = [int]$Settings.PlaySide } catch {}
+if ($side -ne 2) { $side = 1 }
+$rgSide.Controls[$side - 1].Checked = $true
+Add-Row 'Player view' $rgSide (New-Label 'Each player sees the stage from their own angle')
+[void]$Collectors.Add({ $Settings.PlaySide = $(if ($rgSide.Controls[1].Checked) { 2 } else { 1 }) })
+[void]$ArgBuilders.Add({ "-playside=$($Settings.PlaySide)" })
 
 # ---------------------------------------------------------------------------------------------
 # Launch
