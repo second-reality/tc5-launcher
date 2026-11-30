@@ -142,6 +142,17 @@ function Start-Helper([string]$script, [string[]]$arguments) {
 $form = New-Object System.Windows.Forms.Form
 $form.Text = 'Time Crisis 5 Launcher'
 $form.Font = [System.Drawing.SystemFonts]::MessageBoxFont
+# Window and taskbar icon: icon.png next to this script (Time Crisis 5 icon by Leprechaun2055,
+# https://www.steamgriddb.com/icon/83948). Optional, the default icon is kept if missing.
+$iconFile = Join-Path $Root 'icon.png'
+if (Test-Path -LiteralPath $iconFile -PathType Leaf) {
+  try {
+    $png = New-Object System.Drawing.Bitmap $iconFile
+    $bmp = New-Object System.Drawing.Bitmap $png, 256, 256
+    $form.Icon = [System.Drawing.Icon]::FromHandle($bmp.GetHicon())
+    $png.Dispose()
+  } catch {}
+}
 $form.FormBorderStyle = 'FixedDialog'
 $form.MaximizeBox = $false
 $form.StartPosition = 'CenterScreen'
