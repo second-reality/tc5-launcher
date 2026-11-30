@@ -12,7 +12,8 @@ Windows 10 or 11.
 
 ## Usage
 
-Download this repository and click on `tc5_launcher.bat`.
+Download the latest [release](https://github.com/second-reality/tc5-launcher/releases/latest)
+(select **Source code (zip)**), extract it and click on `tc5_launcher.bat`.
 
 The first time, select the game executable `TimeCrisisGame-Win64-Shipping.exe` (in
 `TC5\Binaries\Win64`) with **Browse...**, or put the launcher files next to the `TC5` folder
