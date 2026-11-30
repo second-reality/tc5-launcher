@@ -34,6 +34,20 @@ $GameExeName = 'TimeCrisisGame-Win64-Shipping.exe'
 # ---------------------------------------------------------------------------------------------
 # Settings (defaults, overridden by settings.json)
 # ---------------------------------------------------------------------------------------------
+# -Language codes supported by the game.
+$Languages = [ordered]@{
+  INT = 'English'
+  JPN = 'Japanese'
+  CHN = 'Chinese'
+  ESN = 'Spanish'
+  IND = 'Indonesian'
+  ITA = 'Italian'
+  KOR = 'Korean'
+  POR = 'Portuguese (Brazilian)'
+  RUS = 'Russian'
+  THA = 'Thai'
+}
+
 $Resolutions = [ordered]@{
   '720p'  = 1280, 720
   '1080p' = 1920, 1080
@@ -50,6 +64,7 @@ foreach ($k in $Resolutions.Keys) {
 $Settings = [ordered]@{
   GamePath   = Join-Path $Root "TC5\Binaries\Win64\$GameExeName"
   Resolution = $DefaultResolution
+  Language   = 'INT'
 }
 
 # Copy values from the parsed JSON into $target, keeping defaults for missing entries.
@@ -213,6 +228,17 @@ Add-Row 'Resolution' $cbRes (New-Label "Desktop: $($screen.Width) x $($screen.He
   $r = $Resolutions[$Settings.Resolution]
   "-ResX=$($r[0])"; "-ResY=$($r[1])"
 })
+
+# ---------------------------------------------------------------------------------------------
+# Language
+# ---------------------------------------------------------------------------------------------
+$LanguageKeys = @($Languages.Keys)
+$cbLang = New-Combo @($LanguageKeys | ForEach-Object { '{0}  ({1})' -f $Languages[$_], $_ })
+$i = [Array]::IndexOf($LanguageKeys, ([string]$Settings.Language).ToUpper())
+$cbLang.SelectedIndex = [Math]::Max(0, $i)
+Add-Row 'Language' $cbLang
+[void]$Collectors.Add({ $Settings.Language = $LanguageKeys[$cbLang.SelectedIndex] })
+[void]$ArgBuilders.Add({ "-Language=$($Settings.Language)" })
 
 # ---------------------------------------------------------------------------------------------
 # Launch
