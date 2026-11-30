@@ -67,6 +67,15 @@ $Settings = [ordered]@{
   Language   = 'INT'
   PlaySide   = 1
   MouseMode  = 'Absolute'
+  KeyMapping = [ordered]@{
+    Enabled    = $true
+    Quit       = 'Escape'
+    LeftPedal  = 'L'
+    RightPedal = 'R'
+    Weapon     = 'W'
+    Crosshair  = 'S'
+    Credit     = 'C'
+  }
 }
 
 # Copy values from the parsed JSON into $target, keeping defaults for missing entries.
@@ -270,6 +279,88 @@ $table.SetColumnSpan($rgMouse, 2)
 # Windows cursor position to the crosshair.
 [void]$HelperStarters.Add({
   if ($Settings.MouseMode -eq 'Absolute') { Start-Helper 'force_guncon.ps1' @('-Mode', '5') }
+})
+
+# ---------------------------------------------------------------------------------------------
+# Key mapping (keys.ps1)
+# ---------------------------------------------------------------------------------------------
+# Action id (keys.ps1 parameter), label, key the game receives.
+$KeyActions = @(
+  @('Quit',       'Quit',                'Ctrl+Q (Alt+F4 also quits)'),
+  @('LeftPedal',  'Left pedal',          'T (held)'),
+  @('RightPedal', 'Right pedal',         'Y (held)'),
+  @('Weapon',     'Change weapon',       'O'),
+  @('Crosshair',  'Show/hide crosshair', 'Shift+H'),
+  @('Credit',     'Add credit',          'Shift+T'))
+$DefaultKeys = @{ Quit = 'Escape'; LeftPedal = 'L'; RightPedal = 'R'; Weapon = 'W'; Crosshair = 'S'; Credit = 'C' }
+# Keys that cannot be remapped on their own.
+$ModifierKeys = 'ShiftKey', 'ControlKey', 'Menu', 'LShiftKey', 'RShiftKey', 'LControlKey',
+                'RControlKey', 'LMenu', 'RMenu', 'LWin', 'RWin', 'Apps', 'None'
+
+function Test-KeyName([string]$name) {
+  $vk = 0
+  try { $vk = [int][System.Windows.Forms.Keys]$name } catch {}
+  $vk -gt 0 -and $vk -le 0xFE -and $ModifierKeys -notcontains $name
+}
+
+$cbKeys = New-Object System.Windows.Forms.CheckBox
+$cbKeys.Text = 'Remap keys while the game has focus (keys.ps1)'
+$cbKeys.AutoSize = $true
+$cbKeys.Checked = [bool]$Settings.KeyMapping.Enabled
+Add-Row 'Key mapping' $cbKeys
+$table.SetColumnSpan($cbKeys, 2)
+
+$KeyBoxes = @{}
+foreach ($a in $KeyActions) {
+  $id = $a[0]
+  $tb = New-Object System.Windows.Forms.TextBox
+  $tb.ReadOnly = $true
+  $tb.BackColor = [System.Drawing.SystemColors]::Window
+  $tb.Cursor = [System.Windows.Forms.Cursors]::Hand
+  $tb.Width = Px 140
+  $name = [string]$Settings.KeyMapping[$id]
+  if (-not (Test-KeyName $name)) { $name = $DefaultKeys[$id] }
+  $tb.Text = $name
+  # Click the box, then press the new key. All keys (Tab, Enter, Escape, arrows) are captured
+  # instead of being used for dialog navigation.
+  $tb.Add_PreviewKeyDown({ param($s, $e) $e.IsInputKey = $true })
+  $tb.Add_KeyDown({
+    param($s, $e)
+    $e.Handled = $true
+    $e.SuppressKeyPress = $true
+    $k = $e.KeyCode.ToString()
+    if (Test-KeyName $k) { $s.Text = $k }
+  })
+  $tb.Add_Enter({ param($s, $e) $s.BackColor = [System.Drawing.Color]::LightYellow })
+  $tb.Add_Leave({ param($s, $e) $s.BackColor = [System.Drawing.SystemColors]::Window })
+  $KeyBoxes[$id] = $tb
+  Add-Row ('    ' + $a[1]) $tb (New-Label ('-> game key ' + $a[2]))
+}
+$lbKeysHint = New-Label 'Click a box, then press the key to use.'
+$lbKeysHint.ForeColor = [System.Drawing.SystemColors]::GrayText
+Add-Row '' $lbKeysHint
+$table.SetColumnSpan($lbKeysHint, 2)
+
+$updateKeys = { foreach ($tb in $KeyBoxes.Values) { $tb.Enabled = $cbKeys.Checked } }
+$cbKeys.Add_CheckedChanged($updateKeys)
+& $updateKeys
+
+[void]$Collectors.Add({
+  $Settings.KeyMapping.Enabled = $cbKeys.Checked
+  foreach ($a in $KeyActions) { $Settings.KeyMapping[$a[0]] = $KeyBoxes[$a[0]].Text }
+})
+[void]$Validators.Add({
+  if ($Settings.KeyMapping.Enabled) {
+    $used = @($KeyActions | ForEach-Object { $Settings.KeyMapping[$_[0]] })
+    $dups = @($used | Group-Object | Where-Object { $_.Count -gt 1 } | ForEach-Object { $_.Name })
+    if ($dups.Count) { "Key mapping: each key can only be used once ($($dups -join ', '))." }
+  }
+})
+[void]$HelperStarters.Add({
+  if ($Settings.KeyMapping.Enabled) {
+    $a = @(foreach ($act in $KeyActions) { '-' + $act[0]; $Settings.KeyMapping[$act[0]] })
+    Start-Helper 'keys.ps1' $a
+  }
 })
 
 # ---------------------------------------------------------------------------------------------
