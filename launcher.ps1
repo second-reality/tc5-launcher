@@ -61,8 +61,12 @@ foreach ($k in $Resolutions.Keys) {
   if ($Resolutions[$k][0] -eq $screen.Width -and $Resolutions[$k][1] -eq $screen.Height) { $DefaultResolution = $k }
 }
 
+# Default game executable: the usual location next to these scripts, only if it exists.
+$DefaultGamePath = Join-Path $Root "TC5\Binaries\Win64\$GameExeName"
+if (-not (Test-Path -LiteralPath $DefaultGamePath -PathType Leaf)) { $DefaultGamePath = '' }
+
 $Settings = [ordered]@{
-  GamePath   = Join-Path $Root "TC5\Binaries\Win64\$GameExeName"
+  GamePath   = $DefaultGamePath
   Resolution = $DefaultResolution
   WindowMode = 'Fullscreen'
   Language   = 'INT'
@@ -101,6 +105,7 @@ if (Test-Path -LiteralPath $SettingsFile) {
       'Time Crisis 5 Launcher', 'OK', 'Warning')
   }
 }
+if (-not $Settings.GamePath) { $Settings.GamePath = $DefaultGamePath }   # nothing selected yet
 
 # Each section registers:
 #  - a collector, copying its control values into $Settings,
@@ -220,7 +225,9 @@ $btBrowse.Add_Click({
 Add-Row 'Game executable' $tbPath $btBrowse
 [void]$Collectors.Add({ $Settings.GamePath = $tbPath.Text.Trim().Trim('"') })
 [void]$Validators.Add({
-  if (-not $Settings.GamePath -or -not (Test-Path -LiteralPath $Settings.GamePath -PathType Leaf)) {
+  if (-not $Settings.GamePath) {
+    "Select the game executable $GameExeName (in TC5\Binaries\Win64)."
+  } elseif (-not (Test-Path -LiteralPath $Settings.GamePath -PathType Leaf)) {
     "Game executable not found:`n$($Settings.GamePath)`n`nSelect $GameExeName (in TC5\Binaries\Win64)."
   }
 })
