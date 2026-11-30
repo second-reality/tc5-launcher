@@ -230,12 +230,29 @@ function New-Label([string]$text) {
   $l
 }
 
+# The extra control (description, button) is placed right after the control, in the same
+# cell, rather than in a column aligned after the widest control.
 function Add-Row([string]$label, $control, $extra) {
   $row = $table.RowCount
   $table.RowCount++
   $table.Controls.Add((New-Label $label), 0, $row)
-  if ($control) { $control.Anchor = 'Left'; $table.Controls.Add($control, 1, $row) }
-  if ($extra) { $extra.Anchor = 'Left'; $table.Controls.Add($extra, 2, $row) }
+  if ($control -and $extra) {
+    $p = New-Object System.Windows.Forms.FlowLayoutPanel
+    $p.AutoSize = $true
+    $p.AutoSizeMode = 'GrowAndShrink'
+    $p.WrapContents = $false
+    $p.Margin = New-Object System.Windows.Forms.Padding 0
+    $control.Anchor = 'Left'   # no Top/Bottom anchor: vertically centered in the flow row
+    $extra.Anchor = 'Left'
+    $p.Controls.Add($control)
+    $p.Controls.Add($extra)
+    $p.Anchor = 'Left'
+    $table.Controls.Add($p, 1, $row)
+    $table.SetColumnSpan($p, 2)
+  } elseif ($control) {
+    $control.Anchor = 'Left'
+    $table.Controls.Add($control, 1, $row)
+  }
 }
 
 function Add-Header([string]$text) {
