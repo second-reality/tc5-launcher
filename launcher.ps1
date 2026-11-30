@@ -15,13 +15,19 @@ trap {
 }
 [System.Windows.Forms.Application]::EnableVisualStyles()
 
-# Crisp rendering on high-DPI screens: the layout only uses auto-sized controls and sizes
-# scaled with Px.
 if (-not ('TC5Launcher.Native' -as [type])) {
   Add-Type -Namespace TC5Launcher -Name Native -MemberDefinition @'
 [DllImport("user32.dll")] public static extern bool SetProcessDPIAware();
+[DllImport("kernel32.dll")] public static extern IntPtr GetConsoleWindow();
+[DllImport("user32.dll")] public static extern bool ShowWindow(IntPtr hWnd, int nCmdShow);
 '@
 }
+# Only keep the GUI: hide the console window this script runs in (errors are shown in
+# message boxes).
+$console = [TC5Launcher.Native]::GetConsoleWindow()
+if ($console -ne [IntPtr]::Zero) { [void][TC5Launcher.Native]::ShowWindow($console, 0) }   # SW_HIDE
+# Crisp rendering on high-DPI screens: the layout only uses auto-sized controls and sizes
+# scaled with Px.
 [void][TC5Launcher.Native]::SetProcessDPIAware()
 $g = [System.Drawing.Graphics]::FromHwnd([IntPtr]::Zero); $Scale = $g.DpiX / 96; $g.Dispose()
 function Px([int]$v) { [int]($v * $Scale) }
