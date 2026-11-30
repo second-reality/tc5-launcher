@@ -1,6 +1,6 @@
 # Time Crisis 5 - runtime key remapper (no file modification).
 #
-# Usage (in the VM, next to force_guncon.ps1; can be started before the game):
+# Usage (in the VM, next to absolute_input.ps1; can be started before the game):
 #   powershell -ExecutionPolicy Bypass -File keys.ps1
 #   powershell -ExecutionPolicy Bypass -File keys.ps1 -LeftPedal A -RightPedal D -Credit D5
 #

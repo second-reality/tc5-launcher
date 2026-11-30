@@ -286,10 +286,10 @@ $rgMouse.Controls[$(if ($Settings.MouseMode -eq 'Relative') { 1 } else { 0 })].C
 Add-Row 'Mouse coordinates' $rgMouse
 $table.SetColumnSpan($rgMouse, 2)
 [void]$Collectors.Add({ $Settings.MouseMode = $(if ($rgMouse.Controls[1].Checked) { 'Relative' } else { 'Absolute' }) })
-# Absolute mode: force_guncon.ps1 keeps the game in Guncon3 input mode (5), which maps the
+# Absolute mode: absolute_input.ps1 keeps the game in Guncon3 input mode (5), which maps the
 # Windows cursor position to the crosshair.
 [void]$HelperStarters.Add({
-  if ($Settings.MouseMode -eq 'Absolute') { Start-Helper 'force_guncon.ps1' @('-Mode', '5') }
+  if ($Settings.MouseMode -eq 'Absolute') { Start-Helper 'absolute_input.ps1' @('-Mode', '5') }
 })
 
 # ---------------------------------------------------------------------------------------------
