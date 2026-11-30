@@ -193,6 +193,18 @@ function Find-Game { Get-Process | Where-Object { $_.ProcessName -like 'TimeCris
 # (the game may relaunch itself). Quit 1 s after the game we were attached to exits
 # (15 s grace only while the game is still starting, in case its launcher relaunches it).
 $seenGame = $false; $attached = $false; $goneSince = [DateTime]::Now
+Write-Host @"
+Time Crisis 5 - absolute input mode
+
+Purpose: make the in-game crosshair follow the absolute pointer position 1:1 (lightgun,
+touchscreen, remote desktop). By default the game aims with relative mouse movement, which
+jumps far too much with absolute input. This script keeps the game's input mode set to
+$(MName $Mode) in memory while the game runs (game files are not modified).
+Keep this window open while playing; it closes by itself when the game exits.
+Log: $logFile
+
+"@
+if ($ReadOnly) { Write-Host "Read-only: the input mode is only reported, not changed.`n" }
 Write-Host "Waiting for TimeCrisisGame..."
 while ($true) {
   $p = Find-Game
