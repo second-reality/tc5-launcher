@@ -2,19 +2,22 @@
 #
 # Usage (in the VM, next to force_guncon.ps1; can be started before the game):
 #   powershell -ExecutionPolicy Bypass -File keys.ps1
+#   powershell -ExecutionPolicy Bypass -File keys.ps1 -LeftPedal A -RightPedal D -Credit D5
 #
 # While the game window is in the foreground, these keys are swallowed and replaced by the
-# keys the game actually binds (TimeCrisisGame\Config\DefaultInput.ini):
+# keys the game actually binds (TimeCrisisGame\Config\DefaultInput.ini). Parameter, default:
 #
-#   Escape, Alt+F4 -> Ctrl+Q    quit (process killed if still alive 5 s later)
-#   L              -> T         left pedal   (StartPedalL / OnRelease StopPedalL, held)
-#   R              -> Y         right pedal  (StartPedalR / OnRelease StopPedalR, held)
-#   W              -> O         weapon       (NextWeapon)
-#   S              -> Shift+H   show/hide crosshair (ToggleCrosshair)
-#   C              -> Shift+T   credit (DebugAddCredit); also stops C triggering Hide1P
+#   -Quit       Escape (+ Alt+F4) -> Ctrl+Q   quit (process killed if still alive 5 s later)
+#   -LeftPedal  L                 -> T        left pedal (StartPedalL / OnRelease StopPedalL, held)
+#   -RightPedal R                 -> Y        right pedal (StartPedalR / OnRelease StopPedalR, held)
+#   -Weapon     W                 -> O        weapon (NextWeapon)
+#   -Crosshair  S                 -> Shift+H  show/hide crosshair (ToggleCrosshair)
+#   -Credit     C                 -> Shift+T  credit (DebugAddCredit); also stops C triggering Hide1P
 #
-# L/R/W follow press and release (holding L holds the left pedal). S, C and the quit keys
-# fire once per press. Other windows are not affected. Keys injected by remote-desktop /
+# Keys are System.Windows.Forms.Keys names: A..Z, D0..D9 (digits), NumPad0..NumPad9, F1..F12,
+# Escape, Space, Left, Up, ... Each key can only be used once.
+# Pedal and weapon keys follow press and release (holding the left pedal key holds the left
+# pedal). Crosshair, credit and quit keys fire once per press. Other windows are not affected. Keys injected by remote-desktop /
 # streaming tools (Moonlight/Sunshine) are remapped too; only this script's own injected
 # keys are ignored (tagged through dwExtraInfo).
 # Waits for the game to start and exits ~1 s after the game quits. Stop with Ctrl+C.
@@ -26,7 +29,15 @@
 # modifier held while the key is pressed.
 # If the game runs as administrator, run this script as administrator too (Windows blocks
 # input injection into a more privileged process).
+param(
+  [string]$Quit = 'Escape',
+  [string]$LeftPedal = 'L',
+  [string]$RightPedal = 'R',
+  [string]$Weapon = 'W',
+  [string]$Crosshair = 'S',
+  [string]$Credit = 'C')
 
+Add-Type -AssemblyName System.Windows.Forms   # for the Keys enum (key name -> virtual-key code)
 Add-Type @"
 using System; using System.Collections.Generic; using System.Collections.Concurrent;
 using System.Diagnostics; using System.Runtime.InteropServices; using System.Threading;
@@ -55,11 +66,19 @@ public static class TC5Keys {
   const int VK_LSHIFT = 0xA0, VK_RSHIFT = 0xA1, VK_LMENU = 0xA4, VK_RMENU = 0xA5;
 
   // Held keys: source VK -> target VK (press and release mirrored).
-  static readonly Dictionary<int,int> Hold = new Dictionary<int,int> {
-    { 'L', 'T' }, { 'R', 'Y' }, { 'W', 'O' } };
+  static Dictionary<int,int> Hold = new Dictionary<int,int>();
   // One-shot keys: source VK -> (modifier VK, key VK).
-  static readonly Dictionary<int,int[]> Shot = new Dictionary<int,int[]> {
-    { 'S', new[]{ VK_SHIFT, 'H' } }, { 'C', new[]{ VK_SHIFT, 'T' } } };
+  static Dictionary<int,int[]> Shot = new Dictionary<int,int[]>();
+  static int quitVk = VK_ESCAPE;
+  static Dictionary<int,string> names = new Dictionary<int,string>();
+
+  // Source keys (virtual-key codes) of each action; call before Start.
+  public static void Configure(int quit, int left, int right, int weapon, int crosshair, int credit) {
+    Hold = new Dictionary<int,int> { { left, 'T' }, { right, 'Y' }, { weapon, 'O' } };
+    Shot = new Dictionary<int,int[]> { { crosshair, new[]{ VK_SHIFT, 'H' } }, { credit, new[]{ VK_SHIFT, 'T' } } };
+    quitVk = quit;
+  }
+  public static void SetName(int vk, string name) { names[vk] = name; }
 
   static HookProc proc = Hook;          // keep the delegate alive
   static IntPtr hook;
@@ -99,7 +118,10 @@ public static class TC5Keys {
   static void Combo(int mod, int vk) {
     Key(mod, false); Thread.Sleep(40); Key(vk, false); Thread.Sleep(60); Key(vk, true); Thread.Sleep(40); Key(mod, true);
   }
-  static string Name(int vk) { return vk == VK_ESCAPE ? "Escape" : vk == VK_F4 ? "F4" : ((char)vk).ToString(); }
+  static string Name(int vk) {
+    string n; if (names.TryGetValue(vk, out n)) return n;
+    return vk == VK_ESCAPE ? "Escape" : vk == VK_F4 ? "F4" : ((char)vk).ToString();
+  }
 
   static IntPtr Hook(int code, IntPtr wParam, IntPtr lParam) {
     if (code >= 0) {
@@ -115,7 +137,7 @@ public static class TC5Keys {
   // Returns true if the event must be swallowed.
   static bool Handle(int vk, bool down, bool alt) {
     bool isHold = Hold.ContainsKey(vk), isShot = Shot.ContainsKey(vk);
-    bool isQuit = vk == VK_ESCAPE || (vk == VK_F4 && (alt || swallowed.Contains(vk)));
+    bool isQuit = vk == quitVk || (vk == VK_F4 && (alt || swallowed.Contains(vk)));
     if (!isHold && !isShot && !isQuit) return false;
     if (!down) {
       // Release: eat it only if we ate the press (focus may have changed meanwhile).
@@ -133,7 +155,7 @@ public static class TC5Keys {
       int[] c = Shot[vk]; work.Add(() => Combo(c[0], c[1]));
       Log.Enqueue(String.Format("{0} -> Shift+{1}", Name(vk), Name(c[1])));
     } else if (isQuit && !repeat) {
-      Log.Enqueue((vk == VK_F4 ? "Alt+F4" : "Escape") + " -> Ctrl+Q (quit)");
+      Log.Enqueue((vk == quitVk ? Name(vk) : "Alt+F4") + " -> Ctrl+Q (quit)");
       QuitRequested = DateTime.Now;
       work.Add(() => {
         // Release Alt first: Alt+Q is a debug binding (WeaponAddAmmo).
@@ -152,19 +174,38 @@ try { Start-Transcript -Path $logFile -Force | Out-Null } catch {}
 function Find-Game { Get-Process | Where-Object { $_.ProcessName -like 'TimeCrisisGame*' } | Sort-Object StartTime -Descending | Select-Object -First 1 }
 function Flush-Log { $m = $null; while ([TC5Keys]::Log.TryDequeue([ref]$m)) { Write-Host ("{0:HH:mm:ss} {1}" -f [DateTime]::Now, $m) } }
 
-Write-Host @"
-Key mapping (active while the game window has focus):
+# Key names -> virtual-key codes.
+$vks = @{}
+foreach ($action in 'Quit', 'LeftPedal', 'RightPedal', 'Weapon', 'Crosshair', 'Credit') {
+  $name = (Get-Variable -Name $action -ValueOnly).Trim()
+  $vk = 0
+  try { $vk = [int][System.Windows.Forms.Keys]$name } catch {}
+  if ($vk -le 0 -or $vk -gt 0xFE) {
+    Write-Host "Invalid key '$name' for -$action (use a System.Windows.Forms.Keys name: A, D1, F5, Escape, ...)."
+    try { Stop-Transcript | Out-Null } catch {}
+    exit 1
+  }
+  $vks[$action] = $vk
+  [TC5Keys]::SetName($vk, $name)
+}
+if (@($vks.Values | Select-Object -Unique).Count -ne $vks.Count) {
+  Write-Host "The same key is used for several actions: $(($vks.Keys | ForEach-Object { "$_=$((Get-Variable -Name $_ -ValueOnly))" }) -join ', ')"
+  try { Stop-Transcript | Out-Null } catch {}
+  exit 1
+}
+[TC5Keys]::Configure($vks.Quit, $vks.LeftPedal, $vks.RightPedal, $vks.Weapon, $vks.Crosshair, $vks.Credit)
 
-  Press            Game receives   Action
-  ---------------  --------------  ------------------------------------------------
-  Escape / Alt+F4  Ctrl+Q          quit (killed if still running 5 s later)
-  L                T               left pedal (held while L is held)
-  R                Y               right pedal (held while R is held)
-  W                O               change weapon
-  S                Shift+H         show/hide crosshair
-  C                Shift+T         add credit
-
-"@
+$fmt = '  {0,-17}  {1,-14}  {2}'
+Write-Host "Key mapping (active while the game window has focus):`n"
+Write-Host ($fmt -f 'Press', 'Game receives', 'Action')
+Write-Host ($fmt -f ('-' * 17), ('-' * 14), ('-' * 48))
+Write-Host ($fmt -f "$Quit / Alt+F4", 'Ctrl+Q', 'quit (killed if still running 5 s later)')
+Write-Host ($fmt -f $LeftPedal, 'T', "left pedal (held while $LeftPedal is held)")
+Write-Host ($fmt -f $RightPedal, 'Y', "right pedal (held while $RightPedal is held)")
+Write-Host ($fmt -f $Weapon, 'O', 'change weapon')
+Write-Host ($fmt -f $Crosshair, 'Shift+H', 'show/hide crosshair')
+Write-Host ($fmt -f $Credit, 'Shift+T', 'add credit')
+Write-Host ''
 Write-Host "Waiting for TimeCrisisGame..."
 $seenGame = $false; $attached = $false; $goneSince = [DateTime]::Now
 try {
