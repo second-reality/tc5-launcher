@@ -346,6 +346,7 @@ Add-Row 'Window mode' $rgWindow
 # ---------------------------------------------------------------------------------------------
 # Language
 # ---------------------------------------------------------------------------------------------
+Add-Header 'Language'
 $LanguageKeys = @($Languages.Keys)
 $cbLang = New-Combo @($LanguageKeys | ForEach-Object { '{0}  ({1})' -f $Languages[$_], $_ })
 $i = [Array]::IndexOf($LanguageKeys, ([string]$Settings.Language).ToUpper())
@@ -357,6 +358,7 @@ Add-Row 'Language' $cbLang
 # ---------------------------------------------------------------------------------------------
 # Player view
 # ---------------------------------------------------------------------------------------------
+Add-Header 'Gameplay'
 $rgSide = New-RadioGroup @('Player 1', 'Player 2')
 $rgSide.FlowDirection = 'LeftToRight'
 $side = 1
