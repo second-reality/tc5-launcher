@@ -244,10 +244,8 @@ $cbRes.SelectedIndex = $i
 $rgWindow = New-RadioGroup @('Fullscreen', 'Windowed')
 $rgWindow.FlowDirection = 'LeftToRight'
 $rgWindow.Controls[$(if ($Settings.WindowMode -eq 'Windowed') { 1 } else { 0 })].Checked = $true
-Add-Row 'Resolution' $cbRes $rgWindow
-$lbDesktop = New-Label "Desktop: $($screen.Width) x $($screen.Height)"
-$lbDesktop.ForeColor = [System.Drawing.SystemColors]::GrayText
-Add-Row '' $lbDesktop
+Add-Row 'Resolution' $cbRes (New-Label "Desktop: $($screen.Width) x $($screen.Height)")
+Add-Row 'Window mode' $rgWindow
 [void]$Collectors.Add({
   $Settings.Resolution = $ResolutionKeys[$cbRes.SelectedIndex]
   $Settings.WindowMode = $(if ($rgWindow.Controls[1].Checked) { 'Windowed' } else { 'Fullscreen' })
