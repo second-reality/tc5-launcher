@@ -26,6 +26,55 @@ if (-not ('TC5Launcher.Native' -as [type])) {
 # Own taskbar identity, so the taskbar shows the window icon instead of grouping it under
 # powershell.exe with the PowerShell icon. Must be set before any window is shown.
 [void][TC5Launcher.Native]::SetCurrentProcessExplicitAppUserModelID('TC5Launcher.Launcher')
+
+# Remove "Pin to taskbar" from the window taskbar menu (System.AppUserModel.PreventPinning):
+# pinning would pin powershell.exe, not the launcher.
+if (-not ('TC5Launcher.Taskbar' -as [type])) {
+  Add-Type -TypeDefinition @'
+using System;
+using System.Runtime.InteropServices;
+namespace TC5Launcher {
+  public static class Taskbar {
+    [ComImport, Guid("886D8EEB-8CF2-4446-8D02-CDBA1DBDCF99"), InterfaceType(ComInterfaceType.InterfaceIsIUnknown)]
+    interface IPropertyStore {
+      void GetCount(out uint count);
+      void GetAt(uint index, out PropertyKey key);
+      void GetValue(ref PropertyKey key, out PropVariant value);
+      void SetValue(ref PropertyKey key, ref PropVariant value);
+      void Commit();
+    }
+    [StructLayout(LayoutKind.Sequential, Pack = 4)]
+    struct PropertyKey { public Guid fmtid; public uint pid; }
+    // PROPVARIANT holding a VT_BOOL (24 bytes on x64).
+    [StructLayout(LayoutKind.Explicit)]
+    struct PropVariant {
+      [FieldOffset(0)] public ushort vt;
+      [FieldOffset(8)] public short boolVal;
+      [FieldOffset(16)] public long pad;
+    }
+    [DllImport("shell32.dll")]
+    static extern int SHGetPropertyStoreForWindow(IntPtr hwnd, ref Guid iid,
+      [MarshalAs(UnmanagedType.Interface)] out IPropertyStore store);
+
+    public static void PreventPinning(IntPtr hwnd) {
+      Guid iid = typeof(IPropertyStore).GUID;
+      IPropertyStore store;
+      Marshal.ThrowExceptionForHR(SHGetPropertyStoreForWindow(hwnd, ref iid, out store));
+      try {
+        PropertyKey key = new PropertyKey();
+        key.fmtid = new Guid("9F4C2855-9F79-4B39-A8D0-E1D42DE1D5F3"); key.pid = 9;
+        PropVariant v = new PropVariant();
+        v.vt = 11; v.boolVal = -1;   // VT_BOOL, VARIANT_TRUE
+        store.SetValue(ref key, ref v);
+        store.Commit();
+      } finally {
+        Marshal.ReleaseComObject(store);
+      }
+    }
+  }
+}
+'@
+}
 # Only keep the GUI: hide the console window this script runs in (errors are shown in
 # message boxes).
 $console = [TC5Launcher.Native]::GetConsoleWindow()
@@ -438,5 +487,7 @@ $form.AcceptButton = $btLaunch
 
 # Save on close too (also after launching: saving twice is harmless).
 $form.Add_FormClosing({ try { Save-Settings } catch {} })
+# Before the window is shown, so the taskbar button never offers "Pin to taskbar".
+$form.Add_HandleCreated({ try { [TC5Launcher.Taskbar]::PreventPinning($form.Handle) } catch {} })
 
 [void]$form.ShowDialog()
