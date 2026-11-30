@@ -409,7 +409,7 @@ function Test-KeyName([string]$name) {
 }
 
 $cbKeys = New-Object System.Windows.Forms.CheckBox
-$cbKeys.Text = 'Remap keys while the game has focus (keys.ps1)'
+$cbKeys.Text = 'Remap keys while the game has focus'
 $cbKeys.AutoSize = $true
 $cbKeys.Checked = [bool]$Settings.KeyMapping.Enabled
 Add-Row 'Key mapping' $cbKeys
