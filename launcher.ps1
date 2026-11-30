@@ -66,6 +66,7 @@ $Settings = [ordered]@{
   Resolution = $DefaultResolution
   Language   = 'INT'
   PlaySide   = 1
+  MouseMode  = 'Absolute'
 }
 
 # Copy values from the parsed JSON into $target, keeping defaults for missing entries.
@@ -253,6 +254,23 @@ $rgSide.Controls[$side - 1].Checked = $true
 Add-Row 'Player view' $rgSide (New-Label 'Each player sees the stage from their own angle')
 [void]$Collectors.Add({ $Settings.PlaySide = $(if ($rgSide.Controls[1].Checked) { 2 } else { 1 }) })
 [void]$ArgBuilders.Add({ "-playside=$($Settings.PlaySide)" })
+
+# ---------------------------------------------------------------------------------------------
+# Mouse coordinates
+# ---------------------------------------------------------------------------------------------
+Add-Header 'Input'
+$rgMouse = New-RadioGroup @(
+  'Absolute: aim follows the pointer position 1:1 (lightgun, touchscreen, remote desktop)',
+  'Relative: game default mouse mode (aim moved by mouse deltas)')
+$rgMouse.Controls[$(if ($Settings.MouseMode -eq 'Relative') { 1 } else { 0 })].Checked = $true
+Add-Row 'Mouse coordinates' $rgMouse
+$table.SetColumnSpan($rgMouse, 2)
+[void]$Collectors.Add({ $Settings.MouseMode = $(if ($rgMouse.Controls[1].Checked) { 'Relative' } else { 'Absolute' }) })
+# Absolute mode: force_guncon.ps1 keeps the game in Guncon3 input mode (5), which maps the
+# Windows cursor position to the crosshair.
+[void]$HelperStarters.Add({
+  if ($Settings.MouseMode -eq 'Absolute') { Start-Helper 'force_guncon.ps1' @('-Mode', '5') }
+})
 
 # ---------------------------------------------------------------------------------------------
 # Launch
