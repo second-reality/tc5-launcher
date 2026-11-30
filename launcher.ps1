@@ -504,6 +504,27 @@ $table.Controls.Add($btLaunch, 0, $row)
 $table.SetColumnSpan($btLaunch, 3)
 $form.AcceptButton = $btLaunch
 
+# ---------------------------------------------------------------------------------------------
+# Banner
+# ---------------------------------------------------------------------------------------------
+# banner.png next to this script (Time Crisis 5 grid by Ichiron47,
+# https://www.steamgriddb.com/grid/444277), shown above the settings and scaled to their
+# width. Optional, skipped if missing.
+$bannerFile = Join-Path $Root 'banner.png'
+if (Test-Path -LiteralPath $bannerFile -PathType Leaf) {
+  try {
+    $img = [System.Drawing.Image]::FromFile($bannerFile)
+    $w = $table.PreferredSize.Width
+    $pb = New-Object System.Windows.Forms.PictureBox
+    $pb.Image = $img
+    $pb.SizeMode = 'Zoom'
+    $pb.Location = $table.Location
+    $pb.Size = New-Object System.Drawing.Size $w, ([int]($w * $img.Height / $img.Width))
+    $form.Controls.Add($pb)
+    $table.Location = New-Object System.Drawing.Point $table.Left, ($pb.Bottom + (Px 6))
+  } catch {}
+}
+
 # Save on close too (also after launching: saving twice is harmless).
 $form.Add_FormClosing({ try { Save-Settings } catch {} })
 # Before the window is shown, so the taskbar button never offers "Pin to taskbar".
